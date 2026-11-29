@@ -21,7 +21,9 @@ class DoctorAppointmentController extends Controller
         }
 
         // ✅ IMPORTANT: load medicines for prescription form
-        $medicines = Medicine::all();
+        $medicines = Medicine::orderBy('category')
+            ->orderBy('name')
+            ->get();
 
         return view('doctor.appointments.show', compact('appointment', 'medicines'));
     }

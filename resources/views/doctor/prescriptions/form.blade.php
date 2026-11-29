@@ -107,16 +107,24 @@
                             </button>
                         </div>
 
-                        <!-- Medicine Selection Dropdown -->
+                        <!-- Category and Medicine Selection -->
+                        <div class="mb-5">
+                            <label class="block mb-2 text-xs font-bold text-[#7794a3] uppercase tracking-wider">
+                                Medicine Category <span class="text-red-500">*</span>
+                            </label>
+                            <select class="category-select w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-[#003366] focus:border-[#0992C2] focus:ring-4 focus:ring-[#0992C2]/15 focus:outline-none bg-white transition-all" required>
+                                <option value="">Select Category...</option>
+                                @foreach($medicines->groupBy(fn ($medicine) => $medicine->category ?: 'Other')->keys() as $category)
+                                    <option value="{{ $category }}">{{ $category }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                         <div class="mb-5">
                             <label class="block mb-2 text-xs font-bold text-[#7794a3] uppercase tracking-wider">
                                 Medicine Name <span class="text-red-500">*</span>
                             </label>
-                            <select name="medicine_id[]" class="medicine-select w-full" required>
-                                <option value="">Search Medicine...</option>
-                                @foreach($medicines as $medicine)
-                                    <option value="{{ $medicine->id }}">{{ $medicine->name }}</option>
-                                @endforeach
+                            <select name="medicine_id[]" class="medicine-select w-full" required disabled>
+                                <option value="">Select a category first...</option>
                             </select>
                         </div>
 
@@ -252,7 +260,37 @@
     }
 </style>
 
+@php
+    $medicineCatalog = $medicines->map(fn ($medicine) => [
+        'id' => $medicine->id,
+        'name' => $medicine->name,
+        'category' => $medicine->category ?: 'Other',
+    ])->values();
+@endphp
 <script>
+const medicineCatalog = @json($medicineCatalog);
+
+function updateMedicineOptions(row, selectedMedicineId = '') {
+    const category = row.find('.category-select').val();
+    const medicineSelect = row.find('.medicine-select');
+    const matchingMedicines = medicineCatalog.filter(medicine => medicine.category === category);
+
+    medicineSelect.empty().append(new Option(
+        category ? 'Select Medicine...' : 'Select a category first...',
+        ''
+    ));
+
+    matchingMedicines.forEach(medicine => {
+        medicineSelect.append(new Option(medicine.name, medicine.id));
+    });
+
+    medicineSelect.prop('disabled', !category);
+    medicineSelect.val(matchingMedicines.some(medicine => String(medicine.id) === String(selectedMedicineId))
+        ? String(selectedMedicineId)
+        : '');
+    medicineSelect.trigger('change');
+}
+
 function initSelect2(container) {
     $(container).find('.medicine-select').select2({
         placeholder: "Search Medicine...",
@@ -268,8 +306,15 @@ function updateRowNumbers() {
 }
 
 $(document).ready(function () {
-    // Initialize initial Select2 instance
+    $('.medicine-row').each(function () {
+        updateMedicineOptions($(this));
+    });
+
     initSelect2(document);
+
+    $(document).on('change', '.category-select', function() {
+        updateMedicineOptions($(this).closest('.medicine-row'));
+    });
 
     $('#add-medicine').click(function () {
         let firstRow = $('.medicine-row:first');
@@ -289,7 +334,8 @@ $(document).ready(function () {
                      .find('option').removeAttr('data-select2-id');
 
         newRow.find('input').val('');
-        newRow.find('select:not(.medicine-select)').val('');
+        newRow.find('.category-select').val('');
+        updateMedicineOptions(newRow);
 
         // Ensure remove button is visible on cloned items
         newRow.find('.remove-btn').removeClass('hidden');

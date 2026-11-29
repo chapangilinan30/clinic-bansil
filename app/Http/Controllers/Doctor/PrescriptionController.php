@@ -38,7 +38,9 @@ class PrescriptionController extends Controller
         $patient = Patient::where('doctor_id', auth()->id())
             ->findOrFail($id);
 
-        $medicines = Medicine::orderBy('name')->get();
+        $medicines = Medicine::orderBy('category')
+            ->orderBy('name')
+            ->get();
 
         $appointment = null;
         if ($request->has('appointment')) {

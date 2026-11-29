@@ -15,12 +15,6 @@
             </p>
         </div>
 
-        {{-- Updated Primary "Add Patient" Button --}}
-        <a href="{{ route('doctor.patients.create') }}"
-           class="inline-flex items-center gap-2 bg-[#1F6F8B] hover:bg-[#165267] active:bg-[#113f50] text-white px-5 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all active:scale-95 shadow-xs self-start sm:self-auto font-['Karma']">
-            <i class="fa-solid fa-user-plus text-xs"></i>
-            Add Patient
-        </a>
     </div>
 
     {{-- Main Container Card --}}

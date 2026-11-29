@@ -83,25 +83,34 @@
                             class="w-full bg-slate-50/30 border border-slate-200 rounded-xl px-4 py-3 text-sm text-[#003366] focus:border-[#1F6F8B] focus:ring-4 focus:ring-[#1F6F8B]/15 focus:outline-none transition-all shadow-xs"
                             required>
 
-                        @foreach([
-                            'Cough',
-                            'Cold and Flu',
-                            'Fever',
-                            'Pain Relief',
-                            'Allergy',
-                            'Antibiotics',
-                            'Digestive Health',
-                            'Other'
-                        ] as $category)
-
+                        <option value="" disabled {{ old('category', 'Cough') === '' ? 'selected' : '' }}>
+                            Select a category
+                        </option>
+                        @foreach($categories as $category)
                             <option value="{{ $category }}"
                                 {{ old('category', 'Cough') === $category ? 'selected' : '' }}>
                                 {{ $category }}
                             </option>
-
                         @endforeach
 
+                        <option value="Other" {{ old('category', 'Cough') === 'Other' ? 'selected' : '' }}>
+                            Other
+                        </option>
                     </select>
+                </div>
+
+                <div id="custom-category-wrapper" class="{{ old('category', 'Cough') === 'Other' ? '' : 'hidden' }}">
+                    <label for="custom_category"
+                           class="block text-xs font-bold text-[#003366] uppercase tracking-wider mb-2">
+                        Custom Category
+                    </label>
+                    <input type="text"
+                           id="custom_category"
+                           name="custom_category"
+                           value="{{ old('custom_category') }}"
+                           placeholder="Enter a category name"
+                           maxlength="255"
+                           class="w-full bg-slate-50/30 border border-slate-200 rounded-xl px-4 py-3 text-sm text-[#003366] placeholder-slate-400 focus:border-[#1F6F8B] focus:ring-4 focus:ring-[#1F6F8B]/15 focus:outline-none transition-all shadow-xs">
                 </div>
 
                 {{-- Add Button --}}
@@ -112,6 +121,23 @@
                         Add Medicine
                     </button>
                 </div>
+
+                <script>
+                    (() => {
+                        const categorySelect = document.getElementById('category');
+                        const customCategoryWrapper = document.getElementById('custom-category-wrapper');
+                        const customCategoryInput = document.getElementById('custom_category');
+
+                        function toggleCustomCategory() {
+                            const isOther = categorySelect.value === 'Other';
+                            customCategoryWrapper.classList.toggle('hidden', !isOther);
+                            customCategoryInput.required = isOther;
+                        }
+
+                        categorySelect.addEventListener('change', toggleCustomCategory);
+                        toggleCustomCategory();
+                    })();
+                </script>
 
             </form>
         </div>

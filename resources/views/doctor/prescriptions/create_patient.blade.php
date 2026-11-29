@@ -102,6 +102,10 @@
                         </datalist>
 
                     @foreach($oldMedicines as $index => $oldMed)
+                        @php
+                            $selectedMedicine = $medicines->firstWhere('id', $oldMed);
+                            $selectedCategory = $selectedMedicine?->category ?: ($selectedMedicine ? 'Other' : '');
+                        @endphp
                         <div class="medicine-row border border-slate-100 p-5 md:p-6 rounded-xl bg-slate-50/30 relative transition-all duration-200">
                             
                             <div class="flex items-center justify-between border-b border-slate-100/80 pb-4 mb-5">
@@ -114,16 +118,22 @@
                                 </button>
                             </div>
 
-                            <!-- Medicine Selection -->
+                            <!-- Category and Medicine Selection -->
                             <div class="mb-5">
-                                <label class="block mb-2 text-xs font-bold text-[#7794a3] uppercase tracking-wider">Medicine Name</label>
-                                <select name="medicine_id[]" class="medicine-select w-full" required>
-                                    <option value="">Search Medicine...</option>
-                                    @foreach($medicines as $medicine)
-                                        <option value="{{ $medicine->id }}" {{ $oldMed == $medicine->id ? 'selected' : '' }}>
-                                            {{ $medicine->name }}
+                                <label class="block mb-2 text-xs font-bold text-[#7794a3] uppercase tracking-wider">Medicine Category</label>
+                                <select class="category-select w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-[#003366] focus:border-[#0992C2] focus:ring-4 focus:ring-[#0992C2]/15 focus:outline-none bg-white transition-all" required>
+                                    <option value="">Select Category...</option>
+                                    @foreach($medicines->groupBy(fn ($medicine) => $medicine->category ?: 'Other')->keys() as $category)
+                                        <option value="{{ $category }}" {{ $selectedCategory === $category ? 'selected' : '' }}>
+                                            {{ $category }}
                                         </option>
                                     @endforeach
+                                </select>
+                            </div>
+                            <div class="mb-5">
+                                <label class="block mb-2 text-xs font-bold text-[#7794a3] uppercase tracking-wider">Medicine Name</label>
+                                <select name="medicine_id[]" class="medicine-select w-full" data-selected-id="{{ $oldMed }}" required {{ $selectedCategory ? '' : 'disabled' }}>
+                                    <option value="">Select a category first...</option>
                                 </select>
                             </div>
 
@@ -218,7 +228,37 @@
     }
 </style>
 
+@php
+    $medicineCatalog = $medicines->map(fn ($medicine) => [
+        'id' => $medicine->id,
+        'name' => $medicine->name,
+        'category' => $medicine->category ?: 'Other',
+    ])->values();
+@endphp
 <script>
+const medicineCatalog = @json($medicineCatalog);
+
+function updateMedicineOptions(row, selectedMedicineId = '') {
+    const category = row.find('.category-select').val();
+    const medicineSelect = row.find('.medicine-select');
+    const matchingMedicines = medicineCatalog.filter(medicine => medicine.category === category);
+
+    medicineSelect.empty().append(new Option(
+        category ? 'Select Medicine...' : 'Select a category first...',
+        ''
+    ));
+
+    matchingMedicines.forEach(medicine => {
+        medicineSelect.append(new Option(medicine.name, medicine.id));
+    });
+
+    medicineSelect.prop('disabled', !category);
+    medicineSelect.val(matchingMedicines.some(medicine => String(medicine.id) === String(selectedMedicineId))
+        ? String(selectedMedicineId)
+        : '');
+    medicineSelect.trigger('change');
+}
+
 function initializeSelect2OnElement(element) {
     $(element).find('.medicine-select').each(function() {
         if ($(this).hasClass('select2-hidden-accessible')) {
@@ -246,8 +286,17 @@ function updateRowNumbers() {
 }
 
 $(document).ready(function () {
-    // Initial load
+    $('.medicine-row').each(function () {
+        const row = $(this);
+        const selectedMedicineId = row.find('.medicine-select').data('selected-id');
+        updateMedicineOptions(row, selectedMedicineId);
+    });
+
     initializeSelect2OnElement('#medicine-wrapper');
+
+    $(document).on('change', '.category-select', function () {
+        updateMedicineOptions($(this).closest('.medicine-row'));
+    });
 
     $('#add-medicine').click(function () {
         let firstRow = $('.medicine-row:first');
@@ -266,7 +315,8 @@ $(document).ready(function () {
 
         // Clean values in cloned row
         newRow.find('input').val('');
-        newRow.find('select').val('');
+        newRow.find('.category-select').val('');
+        updateMedicineOptions(newRow);
 
         // Append and re-initialize Select2 on new row
         $('#medicine-wrapper').append(newRow);
