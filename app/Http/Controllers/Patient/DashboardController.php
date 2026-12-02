@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Appointment;
+use App\Models\Prescription;
 
 class DashboardController extends Controller
 {
@@ -121,13 +122,27 @@ class DashboardController extends Controller
      */
     public function history()
     {
-        $history = Appointment::where('user_id', auth()->id())
-            ->whereIn('status', ['completed', 'cancelled', 'no-show'])
+        $userId = auth()->id();
+        $historyStatuses = ['completed', 'cancelled', 'no-show'];
+
+        $history = Appointment::where('user_id', $userId)
+            ->whereIn('status', $historyStatuses)
             ->with(['doctor', 'prescription.items.medicine']) 
             ->orderBy('appointment_date', 'desc')
             ->get();
 
-        return view('patient.history', compact('history'));
+        $prescriptions = Prescription::whereHas('patient', function ($query) use ($userId) {
+            $query->where('user_id', $userId);
+        })
+            ->whereDoesntHave('appointment', function ($query) use ($userId, $historyStatuses) {
+                $query->where('user_id', $userId)
+                    ->whereIn('status', $historyStatuses);
+            })
+            ->with(['doctor', 'items.medicine'])
+            ->latest()
+            ->get();
+
+        return view('patient.history', compact('history', 'prescriptions'));
     }
 
     /**

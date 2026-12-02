@@ -336,6 +336,63 @@
 
             </div>
 
+            @if($prescriptions->isNotEmpty())
+                <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-[#003366]">
+                            Prescriptions
+                        </h2>
+                    </div>
+                    <div class="divide-y divide-slate-100">
+                        @foreach($prescriptions as $prescription)
+                            <article class="p-5 space-y-3">
+                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                    <div>
+                                        <p class="text-xs font-semibold text-slate-500">
+                                            {{ $prescription->created_at->format('M d, Y') }}
+                                        </p>
+                                        <p class="mt-1 text-sm font-bold text-[#003366]">
+                                            Dr. {{ $prescription->doctor->name ?? 'N/A' }}
+                                        </p>
+                                    </div>
+                                    <span class="rounded-lg bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700">
+                                        Prescription
+                                    </span>
+                                </div>
+
+                                @if($prescription->diagnosis)
+                                    <p class="text-xs leading-relaxed text-slate-600">
+                                        <span class="font-bold text-slate-700">Diagnosis:</span>
+                                        {{ $prescription->diagnosis }}
+                                    </p>
+                                @endif
+
+                                <ul class="space-y-2">
+                                    @foreach($prescription->items as $item)
+                                        <li class="rounded-xl bg-slate-50 px-3 py-2">
+                                            <p class="text-xs font-bold text-slate-800">
+                                                {{ $item->medicine->name ?? 'Medicine unavailable' }}
+                                            </p>
+                                            @php
+                                                $details = collect([
+                                                    $item->dosage,
+                                                    $item->frequency,
+                                                    $item->duration,
+                                                    $item->instructions,
+                                                ])->filter()->implode(' · ');
+                                            @endphp
+                                            @if($details)
+                                                <p class="mt-1 text-[11px] text-slate-500">{{ $details }}</p>
+                                            @endif
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </article>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
             {{-- Notifications Section matching the secondary card in the reference image --}}
            
 
