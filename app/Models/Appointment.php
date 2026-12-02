@@ -35,6 +35,7 @@ class Appointment extends Model
         'medicines',
         'purpose',
         'cancel_reason', // ✅ Added to allow saving cancellation details securely
+        'patient_cancelled_at',
     ];
 
     // Cast fields to proper types
@@ -43,6 +44,7 @@ class Appointment extends Model
         'appointment_date' => 'date',
         'appointment_time' => 'datetime:H:i',
         'medicines' => 'array',
+        'patient_cancelled_at' => 'datetime',
     ];
 
     // ================= RELATIONSHIPS =================

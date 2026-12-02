@@ -132,21 +132,27 @@
         <main class="flex-1 min-h-0 min-w-0 p-4 sm:p-6 md:p-8 overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8">
             <div class="max-w-[1200px] mx-auto space-y-6">
 
+                @if($bookingCooldownUntil)
+                    <section role="status" aria-live="polite" class="rounded-xl border border-amber-300 bg-amber-50 p-4 shadow-sm font-karma">
+                        <div class="flex items-start gap-3">
+                            <i class="fa-solid fa-hourglass-half mt-0.5 text-amber-700"></i>
+                            <div>
+                                <h2 class="text-sm font-bold text-amber-900">Booking temporarily paused</h2>
+                                <p class="mt-1 text-xs font-medium text-amber-800">
+                                    You reached 5 cancellations today. You can book again after {{ $bookingCooldownUntil->format('g:i A') }}.
+                                </p>
+                            </div>
+                        </div>
+                    </section>
+                @endif
+
                 {{-- MOBILE QUICK BOOKING BUTTON --}}
                 <div class= "block lg:hidden font-karma">
-                    @if(isset($hasActiveAppointment) && $hasActiveAppointment)
-                        <div class="bg-white border border-slate-200/80 rounded-xl py-3.5 px-4 text-center select-none shadow-sm">
-                            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wide flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-lock text-slate-400"></i> Booking Locked
-                            </p>
-                        </div>
-                    @else
-                        <a href="{{ route('patient.booking.step1') }}"
-                           class="flex items-center justify-center gap-2 bg-[#1F6F8B] hover:bg-[#18576d] text-white py-3.5 rounded-xl shadow-sm font-bold text-xs uppercase tracking-wider transition active:scale-[0.98]">
-                            <i class="fa-solid fa-circle-plus text-sm"></i> 
-                            Book New Appointment
-                        </a>
-                    @endif
+                    <a href="{{ route('patient.booking.step1') }}"
+                       class="flex items-center justify-center gap-2 bg-[#1F6F8B] hover:bg-[#18576d] text-white py-3.5 rounded-xl shadow-sm font-bold text-xs uppercase tracking-wider transition active:scale-[0.98]">
+                        <i class="fa-solid fa-circle-plus text-sm"></i>
+                        Book New Appointment
+                    </a>
                 </div>
 
                 <div id="patient-check-in-alert">
@@ -343,23 +349,11 @@
 
     {{-- ================= RIGHT UTILITY SIDEBAR ================= --}}
     <aside class="w-80 hidden lg:flex flex-col p-6 gap-6 border-l border-slate-200/50 bg-white shrink-0 h-full overflow-y-auto font-karma">
-        
-        @if(isset($hasActiveAppointment) && $hasActiveAppointment)
-            <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-5 text-center select-none shrink-0">
-                <div class="flex items-center justify-center gap-2 text-slate-500 font-bold text-xs uppercase tracking-wider">
-                    <i class="fa-solid fa-lock text-slate-400"></i> Booking Locked
-                </div>
-                <p class="mt-2 text-xs text-slate-400 leading-relaxed font-medium">
-                    Please complete your current appointment before scheduling another session.
-                </p>
-            </div>
-        @else
-            <a href="{{ route('patient.booking.step1') }}"
-               class="flex items-center justify-center gap-2.5 bg-[#1F6F8B] hover:bg-[#18576d] text-white py-4 rounded-xl shadow-md font-bold text-xs uppercase tracking-wider transition duration-150 active:scale-[0.98] shrink-0">
-                <i class="fa-solid fa-circle-plus text-sm"></i> 
-                Book New Appointment
-            </a>
-        @endif
+        <a href="{{ route('patient.booking.step1') }}"
+           class="flex items-center justify-center gap-2.5 bg-[#1F6F8B] hover:bg-[#18576d] text-white py-4 rounded-xl shadow-md font-bold text-xs uppercase tracking-wider transition duration-150 active:scale-[0.98] shrink-0">
+            <i class="fa-solid fa-circle-plus text-sm"></i>
+            Book New Appointment
+        </a>
 
         @php
             $notifications = auth()->user()->notifications()->latest()->take(5)->get();

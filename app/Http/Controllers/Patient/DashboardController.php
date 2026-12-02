@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Appointment;
 use App\Models\Prescription;
+use App\Services\BookingCooldownService;
 
 class DashboardController extends Controller
 {
@@ -20,6 +21,7 @@ class DashboardController extends Controller
     {
         $userId = Auth::id();
         $user = Auth::user();
+        $bookingCooldownUntil = app(BookingCooldownService::class)->until($user);
 
         // 1. Get the patient's active (upcoming or ongoing) appointment
         $activeAppointment = Appointment::with('doctor')
@@ -109,6 +111,7 @@ class DashboardController extends Controller
         return view('patient.dashboard', compact(
             'activeAppointment',
             'hasActiveAppointment',
+            'bookingCooldownUntil',
             'checkInWindowOpen',
             'upcoming',
             'history',
@@ -180,7 +183,8 @@ class DashboardController extends Controller
 
         $appointment->update([
             'status' => 'cancelled',
-            'cancel_reason' => $request->cancel_reason
+            'cancel_reason' => $request->cancel_reason,
+            'patient_cancelled_at' => now(),
         ]);
 
         return back()->with('success', 'Appointment cancelled successfully.');

@@ -11,10 +11,23 @@ use App\Models\Appointment;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use App\Notifications\AppointmentBooked;
+use App\Services\BookingCooldownService;
 
 class BookingController extends Controller
 {
+    private const ACTIVE_APPOINTMENT_STATUSES = [
+        'pending',
+        'booked',
+        'confirmed',
+        'checked-in',
+        'called',
+        'in_progress',
+        'in-progress',
+        'in-session',
+    ];
+
     /* ===============================
         STEP 1 – SELECT DEPARTMENT
     =============================== */
@@ -22,10 +35,10 @@ class BookingController extends Controller
     {
         $user = Auth::user();
 
-        if ($user && $this->hasActiveAppointment($user)) {
+        if ($user && ($cooldownUntil = app(BookingCooldownService::class)->until($user))) {
             return redirect()
                 ->route('patient.dashboard')
-                ->with('error', 'You already have an active appointment. Please wait until it is completed before booking again.');
+                ->with('error', $this->bookingCooldownMessage($cooldownUntil));
         }
 
         $departments = Service::where('status', 'on')->get();
@@ -151,12 +164,6 @@ class BookingController extends Controller
     {
         $user = Auth::user();
 
-        if ($user && $this->hasActiveAppointment($user)) {
-            return redirect()
-                ->route('patient.dashboard')
-                ->with('error', 'You already have an active appointment. Please wait until it is completed before booking again.');
-        }
-
         $booking = session('booking');
 
         if (!$booking) {
@@ -172,56 +179,90 @@ class BookingController extends Controller
             ];
         }
 
-        $doctor = User::findOrFail($booking['doctor_id']);
-        $patient = Patient::where('user_id', $user->id)->first();
-
-        if (! $patient) {
+        if (empty($booking['doctor_id']) || empty($booking['date']) || empty($booking['time'])) {
             return redirect()
-                ->route('patient.dashboard')
-                ->with('error', 'Your patient profile is missing. Please contact the clinic before booking an appointment.');
+                ->route('patient.booking.step1')
+                ->with('error', 'Please select a doctor, date, and time before confirming your appointment.');
         }
 
-        if (!$patient->doctor_id) {
-            $patient->doctor_id = $doctor->id;
-            $patient->save();
+        $result = DB::transaction(function () use ($user, $booking) {
+            $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $doctor = User::where('role', 'doctor')
+                ->whereKey($booking['doctor_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($cooldownUntil = app(BookingCooldownService::class)->until($lockedUser)) {
+                return ['error' => $this->bookingCooldownMessage($cooldownUntil)];
+            }
+
+            $sameDoctorAndDate = Appointment::where('user_id', $lockedUser->id)
+                ->where('doctor_id', $doctor->id)
+                ->whereDate('appointment_date', $booking['date'])
+                ->whereIn('status', self::ACTIVE_APPOINTMENT_STATUSES)
+                ->exists();
+
+            if ($sameDoctorAndDate) {
+                return ['error' => 'You already have an active appointment with this doctor on this date. Please choose another date or doctor.'];
+            }
+
+            $slotTaken = Appointment::where('doctor_id', $doctor->id)
+                ->whereDate('appointment_date', $booking['date'])
+                ->where('appointment_time', $booking['time'])
+                ->whereIn('status', self::ACTIVE_APPOINTMENT_STATUSES)
+                ->exists();
+
+            if ($slotTaken) {
+                return ['error' => 'That time slot has already been booked. Please choose another time.'];
+            }
+
+            $patient = Patient::where('user_id', $lockedUser->id)->lockForUpdate()->first();
+
+            if (! $patient) {
+                return ['error' => 'Your patient profile is missing. Please contact the clinic before booking an appointment.'];
+            }
+
+            if (!$patient->doctor_id) {
+                $patient->doctor_id = $doctor->id;
+                $patient->save();
+            }
+
+            $queueNumber = Appointment::where('doctor_id', $doctor->id)
+                ->whereDate('appointment_date', $booking['date'])
+                ->max('queue_number');
+
+            Appointment::create([
+                'user_id'          => $lockedUser->id,
+                'patient_id'       => $patient->id,
+                'doctor_id'        => $doctor->id,
+                'doctor_name'      => $doctor->name,
+                'department'       => $doctor->specialization,
+                'appointment_date' => $booking['date'],
+                'appointment_time' => $booking['time'],
+                'queue_number'     => $queueNumber ? $queueNumber + 1 : 1,
+                'patient_name'     => $booking['patient_name'] ?? $lockedUser->name,
+                'patient_email'    => $booking['patient_email'] ?? '',
+                'patient_phone'    => $booking['patient_phone'] ?? $lockedUser->contact,
+                'purpose'          => 'Consultation',
+                'notes'            => $booking['notes'] ?? '',
+                'status'           => 'pending',
+                'is_walk_in'       => false,
+            ]);
+
+            return ['success' => true];
+        });
+
+        if (isset($result['error'])) {
+            return redirect()
+                ->route('patient.booking.step3')
+                ->with('error', $result['error']);
         }
-
-        $queueNumber = Appointment::where('doctor_id', $doctor->id)
-            ->where('appointment_date', $booking['date'])
-            ->max('queue_number');
-
-        $queueNumber = $queueNumber ? $queueNumber + 1 : 1;
-
-        Appointment::create([
-            'user_id'          => $user->id,
-            'patient_id'       => $patient->id,
-            'doctor_id'        => $doctor->id,
-            'doctor_name'      => $doctor->name,
-            'department'       => $doctor->specialization,
-            'appointment_date' => $booking['date'],
-            'appointment_time' => $booking['time'],
-            'queue_number'     => $queueNumber,
-            'patient_name'     => $booking['patient_name'],
-            'patient_email'    => $booking['patient_email'] ?? '',
-            'patient_phone'    => $booking['patient_phone'],
-            'purpose'          => 'Consultation',
-            'notes'            => $booking['notes'] ?? '',
-            'status'           => 'pending',
-            'is_walk_in'       => false,
-        ]);
 
         session()->forget('booking');
 
         return redirect()
             ->route('patient.dashboard')
             ->with('success', 'Appointment booked successfully!');
-    }
-
-    private function hasActiveAppointment(User $user): bool
-    {
-        return Appointment::where('user_id', $user->id)
-            ->whereIn('status', ['pending', 'booked', 'confirmed', 'checked-in', 'called', 'in_progress', 'in-progress', 'in-session'])
-            ->exists();
     }
 
     /* ===============================
@@ -243,10 +284,20 @@ class BookingController extends Controller
     {
         $today = Carbon::today('Asia/Manila');
         $dates = [];
+        $blockedDates = Appointment::where('user_id', Auth::id())
+            ->where('doctor_id', $doctorId)
+            ->whereIn('status', self::ACTIVE_APPOINTMENT_STATUSES)
+            ->pluck('appointment_date')
+            ->map(fn ($date) => Carbon::parse($date)->toDateString())
+            ->all();
 
         for ($i = 0; $i < 30; $i++) {
             $date = $today->copy()->addDays($i);
             $dayName = $date->format('l');
+
+            if (in_array($date->toDateString(), $blockedDates, true)) {
+                continue;
+            }
 
             $hasSchedule = DoctorSchedule::where('doctor_id', $doctorId)
                 ->where(function ($q) use ($date, $dayName) {
@@ -286,6 +337,16 @@ class BookingController extends Controller
 =============================== */
 public function getTimes($doctorId, $date)
 {
+    $patientHasAppointmentOnDate = Appointment::where('user_id', Auth::id())
+        ->where('doctor_id', $doctorId)
+        ->whereDate('appointment_date', $date)
+        ->whereIn('status', self::ACTIVE_APPOINTMENT_STATUSES)
+        ->exists();
+
+    if ($patientHasAppointmentOnDate) {
+        return response()->json([]);
+    }
+
     if (
         DoctorUnavailability::where('doctor_id', $doctorId)
             ->where('date', $date)
@@ -330,9 +391,9 @@ public function getTimes($doctorId, $date)
 
         // Check if there is an active (non-cancelled) appointment for this slot
         $exists = Appointment::where('doctor_id', $doctorId)
-            ->where('appointment_date', $date)
+            ->whereDate('appointment_date', $date)
             ->where('appointment_time', $time)
-            ->whereNotIn('status', ['cancelled'])
+            ->whereIn('status', self::ACTIVE_APPOINTMENT_STATUSES)
             ->exists();
 
         if (!$exists) {
@@ -344,4 +405,10 @@ public function getTimes($doctorId, $date)
 
     return response()->json($times);
 }
+
+    private function bookingCooldownMessage(Carbon $cooldownUntil): string
+    {
+        return 'Your booking cooldown is active. You can book again after '
+            . $cooldownUntil->format('g:i A') . '.';
+    }
 }

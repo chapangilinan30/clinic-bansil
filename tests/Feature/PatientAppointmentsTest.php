@@ -45,10 +45,25 @@ it('shows every active appointment status on the patient appointments page', fun
 
 it('renders the patient dashboard, appointments, and history pages', function () {
     $patient = User::factory()->create(['role' => 'patient']);
+    $doctor = User::factory()->create(['role' => 'doctor']);
+
+    Appointment::create([
+        'user_id' => $patient->id,
+        'doctor_id' => $doctor->id,
+        'doctor_name' => $doctor->name,
+        'department' => 'General',
+        'appointment_date' => now()->addDay()->toDateString(),
+        'appointment_time' => '10:00',
+        'queue_number' => 1,
+        'patient_name' => $patient->name,
+        'status' => 'pending',
+    ]);
 
     $this->actingAs($patient)
         ->get(route('patient.dashboard'))
-        ->assertOk();
+        ->assertOk()
+        ->assertSee('Book New Appointment')
+        ->assertDontSee('Booking Locked');
 
     $this->get(route('patient.appointments'))
         ->assertOk();
