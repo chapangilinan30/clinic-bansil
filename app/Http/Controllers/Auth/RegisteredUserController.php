@@ -8,7 +8,7 @@ use App\Models\Patient; // IMPORTANT: Added this line so the controller knows wh
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
@@ -41,35 +41,37 @@ class RegisteredUserController extends Controller
             'terms'     => ['accepted'],
         ]);
 
-        // 1. Create the User (Only fields that actually exist in the 'users' table)
-$user = User::create([
-    'name'     => $request->name, // Laravel's default 'users' table uses 'name'
-    'email'    => $request->email,
-    'password' => Hash::make($request->password),
-    'role'     => 'patient', 
-    'status'   => 'active',
-]);
+        $user = DB::transaction(function () use ($request) {
+            $user = User::create([
+                'name'     => $request->name,
+                'surname'  => $request->last_name,
+                'mi'       => $request->mi,
+                'email'    => $request->email,
+                'birthdate'=> $request->birthdate,
+                'sex'      => $request->sex,
+                'contact'  => $request->contact,
+                'address'  => $request->address,
+                'password' => Hash::make($request->password),
+                'role'     => 'patient',
+                'status'   => 'active',
+            ]);
 
-// 2. Create the Patient (This is where the 'mi' and 'last_name' go!)
-Patient::create([
-    'user_id'        => $user->id,
-    'first_name'     => $request->name,
-    'last_name'      => $request->last_name, // Make sure this is 'last_name' in DB
-    'mi'             => $request->mi,
-    'birth_date'     => $request->birthdate,
-    'gender'         => $request->sex,
-    'contact_number' => $request->contact,
-    'address'        => $request->address,
-]);
+            Patient::create([
+                'user_id'        => $user->id,
+                'first_name'     => $request->name,
+                'last_name'      => $request->last_name,
+                'mi'             => $request->mi,
+                'birth_date'     => $request->birthdate,
+                'gender'         => $request->sex,
+                'contact_number' => $request->contact,
+                'address'        => $request->address,
+            ]);
 
-       // ... (Keep the User and Patient creation logic as it is)
+            return $user;
+        });
 
         event(new Registered($user));
 
-        // 1. Remove or comment out the auto-login line:
-        // Auth::login($user);
-
-        // 2. Redirect to the login page with a success message
         return redirect()->route('login')->with('status', 'Registration successful. Sign in, then follow the email verification prompt to access patient features.');
     }
 }

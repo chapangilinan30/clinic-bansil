@@ -24,6 +24,13 @@
         </div>
     @endif
 
+    @if(session('error'))
+        <div role="alert" class="flex items-center gap-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-5 py-3">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <p class="text-sm font-semibold">{{ session('error') }}</p>
+        </div>
+    @endif
+
     {{-- Validation Errors --}}
     @if($errors->any())
         <div class="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-5 py-4">

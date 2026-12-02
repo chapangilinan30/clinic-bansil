@@ -181,6 +181,11 @@ class BookingController extends Controller
                 ->with('error', 'Your patient profile is missing. Please contact the clinic before booking an appointment.');
         }
 
+        if (!$patient->doctor_id) {
+            $patient->doctor_id = $doctor->id;
+            $patient->save();
+        }
+
         $queueNumber = Appointment::where('doctor_id', $doctor->id)
             ->where('appointment_date', $booking['date'])
             ->max('queue_number');

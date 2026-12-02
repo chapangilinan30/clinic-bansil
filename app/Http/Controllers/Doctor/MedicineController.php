@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use App\Models\Medicine;
+use App\Models\PrescriptionItem;
+use Illuminate\Database\QueryException;
 
 class MedicineController extends Controller
 {
@@ -75,7 +77,26 @@ class MedicineController extends Controller
     public function destroy($id)
     {
         $medicine = Medicine::findOrFail($id);
-        $medicine->delete();
+
+        if (PrescriptionItem::where('medicine_id', $medicine->id)->exists()) {
+            return back()->with(
+                'error',
+                'This medicine cannot be removed because it is used in an existing prescription.'
+            );
+        }
+
+        try {
+            $medicine->delete();
+        } catch (QueryException $exception) {
+            if (PrescriptionItem::where('medicine_id', $medicine->id)->exists()) {
+                return back()->with(
+                    'error',
+                    'This medicine cannot be removed because it is used in an existing prescription.'
+                );
+            }
+
+            throw $exception;
+        }
 
         return back()->with('success', 'Medicine removed successfully.');
     }

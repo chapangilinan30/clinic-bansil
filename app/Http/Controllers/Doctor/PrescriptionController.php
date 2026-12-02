@@ -10,6 +10,7 @@ use App\Models\PrescriptionItem;
 use App\Models\Patient;
 use App\Models\Medicine;
 use App\Models\Appointment;
+use Illuminate\Validation\ValidationException;
 
 class PrescriptionController extends Controller
 {
@@ -43,8 +44,15 @@ class PrescriptionController extends Controller
             ->get();
 
         $appointment = null;
-        if ($request->has('appointment')) {
-            $appointment = Appointment::find($request->appointment);
+        if ($request->filled('appointment')) {
+            $appointment = Appointment::where('doctor_id', auth()->id())
+                ->where(function ($query) use ($patient) {
+                    $query->where('patient_id', $patient->id);
+                    if ($patient->user_id) {
+                        $query->orWhere('user_id', $patient->user_id);
+                    }
+                })
+                ->findOrFail($request->appointment);
         }
 
         return view('doctor.prescriptions.create_patient', compact(
@@ -64,16 +72,43 @@ class PrescriptionController extends Controller
             'next_appointment_date' => 'nullable|date',
             'medicine_id'           => 'required|array|min:1',
             'medicine_id.*'         => 'required|exists:medicines,id',
-            'dosage.*'              => 'nullable|string|max:255',
-            'frequency.*'           => 'nullable|string|max:255',
-            'duration.*'            => 'nullable|string|max:255',
+            'dosage.*'              => 'required|string|max:255',
+            'frequency.*'           => 'required|string|max:255',
+            'duration.*'            => 'required|string|max:255',
             'instructions.*'        => 'nullable|string|max:500',
         ]);
 
         $patient = Patient::where('doctor_id', auth()->id())
             ->findOrFail($request->patient_id);
 
-        return $this->savePrescription($request, $patient, $request->appointment_id);
+        $appointment = null;
+        if ($request->filled('appointment_id')) {
+            $appointment = Appointment::where('doctor_id', auth()->id())
+                ->findOrFail($request->appointment_id);
+
+            if ($appointment->patient_id && (int) $appointment->patient_id !== (int) $patient->id) {
+                throw ValidationException::withMessages([
+                    'appointment_id' => 'The selected appointment is not linked to this patient.',
+                ]);
+            }
+
+            if ($appointment->user_id && $patient->user_id
+                && (int) $appointment->user_id !== (int) $patient->user_id) {
+                throw ValidationException::withMessages([
+                    'appointment_id' => 'The selected appointment is not linked to this patient.',
+                ]);
+            }
+
+            if ($appointment->user_id && !$patient->user_id) {
+                $patient->user_id = $appointment->user_id;
+                $patient->save();
+            }
+
+            $appointment->patient_id = $patient->id;
+            $appointment->save();
+        }
+
+        return $this->savePrescription($request, $patient, $appointment);
     }
 
     // Store Prescription from Dashboard
@@ -85,49 +120,82 @@ class PrescriptionController extends Controller
             'next_appointment_date' => 'nullable|date',
             'medicine_id'           => 'required|array|min:1',
             'medicine_id.*'         => 'required|exists:medicines,id',
-            'dosage.*'              => 'nullable|string|max:255',
-            'frequency.*'           => 'nullable|string|max:255',
-            'duration.*'            => 'nullable|string|max:255',
+            'dosage.*'              => 'required|string|max:255',
+            'frequency.*'           => 'required|string|max:255',
+            'duration.*'            => 'required|string|max:255',
             'instructions.*'        => 'nullable|string|max:500',
         ]);
 
-        $appointment = Appointment::findOrFail($request->appointment_id);
+        $appointment = Appointment::where('doctor_id', auth()->id())
+            ->findOrFail($request->appointment_id);
 
-        // 🔹 Lookup patient by booking name first
-        $nameParts = explode(' ', $appointment->patient_name);
-        $first = $nameParts[0] ?? 'Unknown';
-        $last = $nameParts[1] ?? '';
+        $patient = null;
+        if ($appointment->user_id) {
+            $patient = Patient::where('doctor_id', auth()->id())
+                ->where('user_id', $appointment->user_id)
+                ->first();
 
-        $patient = Patient::where('doctor_id', auth()->id())
-            ->where('first_name', $first)
-            ->where('last_name', $last)
-            ->first();
+            if (!$patient) {
+                $patient = Patient::whereNull('doctor_id')
+                    ->where('user_id', $appointment->user_id)
+                    ->first();
 
-        // 🔹 If patient not exist, create new record using booking info
+                if ($patient) {
+                    $patient->doctor_id = auth()->id();
+                    $patient->save();
+                }
+            }
+        }
+
+        if (!$patient && $appointment->patient_id) {
+            $patient = Patient::findOrFail($appointment->patient_id);
+
+            if ($patient->doctor_id && (int) $patient->doctor_id !== (int) auth()->id()) {
+                abort(404);
+            }
+
+            if ($appointment->user_id && $patient->user_id
+                && (int) $appointment->user_id !== (int) $patient->user_id) {
+                abort(404);
+            }
+
+            if (!$patient->doctor_id) {
+                $patient->doctor_id = auth()->id();
+                $patient->save();
+            }
+
+            if ($appointment->user_id && !$patient->user_id) {
+                $patient->user_id = $appointment->user_id;
+                $patient->save();
+            }
+        }
+
         if (!$patient) {
+            [$firstName, $lastName] = array_pad(
+                explode(' ', trim($appointment->patient_name ?? ''), 2),
+                2,
+                ''
+            );
             $patient = Patient::create([
-                'doctor_id'       => auth()->id(),
-                'user_id'         => $appointment->user_id, // optional link sa parent
-                'first_name'      => $first,
-                'last_name'       => $last,
-                'birth_date'      => now()->subYears(5), // default age kung wala info
-                'gender'          => 'N', // default o leave blank
-                'contact_number'  => $appointment->patient_phone ?? '',
-                'address'         => '',
+                'doctor_id'      => auth()->id(),
+                'user_id'        => $appointment->user_id,
+                'first_name'     => $firstName ?: 'Unknown',
+                'last_name'      => $lastName,
+                'birth_date'     => now()->subYears(5),
+                'gender'         => 'N',
+                'contact_number' => $appointment->patient_phone ?? '',
+                'address'        => '',
             ]);
         }
 
-        // 🔹 Link patient_id sa appointment kung wala pa
-        if (!$appointment->patient_id) {
-            $appointment->patient_id = $patient->id;
-            $appointment->save();
-        }
+        $appointment->patient_id = $patient->id;
+        $appointment->save();
 
-        return $this->savePrescription($request, $patient, $appointment->id);
+        return $this->savePrescription($request, $patient, $appointment);
     }
 
     // Shared method to save prescription + items
-    protected function savePrescription(Request $request, Patient $patient, $appointmentId = null)
+    protected function savePrescription(Request $request, Patient $patient, ?Appointment $appointment = null)
     {
         DB::beginTransaction();
 
@@ -137,7 +205,7 @@ class PrescriptionController extends Controller
                 'doctor_id'             => auth()->id(),
                 'diagnosis'             => $request->diagnosis,
                 'next_appointment_date' => $request->next_appointment_date,
-                'appointment_id'        => $appointmentId,
+                'appointment_id'        => $appointment?->id,
             ]);
 
             foreach ($request->medicine_id as $index => $medicineId) {
@@ -152,12 +220,9 @@ class PrescriptionController extends Controller
             }
 
             // Auto mark appointment completed
-            if ($appointmentId) {
-                $appointment = Appointment::find($appointmentId);
-                if ($appointment) {
-                    $appointment->status = 'completed';
-                    $appointment->save();
-                }
+            if ($appointment) {
+                $appointment->status = 'completed';
+                $appointment->save();
             }
 
             DB::commit();

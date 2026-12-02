@@ -32,7 +32,7 @@ test('email can be verified', function () {
 });
 
 test('email is not verified with invalid hash', function () {
-    $user = User::factory()->unverified()->create();
+    $user = User::factory()->unverified()->create(['role' => 'patient']);
 
     $verificationUrl = URL::temporarySignedRoute(
         'verification.verify',
