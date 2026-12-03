@@ -136,7 +136,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 $today = Carbon::today('Asia/Manila')->toDateString();
 
                 $totalAppointmentsToday = Appointment::where('doctor_id', $doctorId)->whereDate('appointment_date', $today)->count();
-                $patientsInQueue = Appointment::where('doctor_id', $doctorId)->whereIn('status', ['pending', 'checked-in', 'in_progress'])->count();
+                $patientsInQueue = Appointment::where('doctor_id', $doctorId)->whereIn('status', ['pending', 'booked', 'confirmed', 'checked-in', 'in_progress'])->count();
                 $completedToday = Appointment::where('doctor_id', $doctorId)->where('status', 'completed')->whereDate('appointment_date', $today)->count();
                 $ongoingConsultations = Appointment::where('doctor_id', $doctorId)->where('status', 'in_progress')->count();
                 $todaysAppointments = Appointment::where('doctor_id', $doctorId)->whereDate('appointment_date', $today)->orderBy('appointment_time')->get();

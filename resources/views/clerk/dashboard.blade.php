@@ -285,7 +285,7 @@
                                     <p class="text-2xl font-black text-[#003366]">{{ $totalToday }}</p>
                                 </div>
                                 <div class="bg-[#BFDDF0] py-4 px-3 rounded-xl border border-slate-100 shadow-sm text-center">
-                                    <p class="text-[10px] font-bold text-[#57595B] uppercase tracking-wider mb-1">Pending</p>
+                                    <p class="text-[10px] font-bold text-[#57595B] uppercase tracking-wider mb-1">Confirmed</p>
                                     <p class="text-2xl font-black text-[#003366]">{{ $pending }}</p>
                                 </div>
                                 <div class="bg-[#BFDDF0] py-4 px-3 rounded-xl border border-slate-100 shadow-sm text-center">
@@ -300,19 +300,19 @@
 
                             {{-- LIVE QUEUE MONITOR --}}
                             @php
-                                $nowServingItem = $queue->first(fn($i) => in_array(strtolower($i->status), ['in-progress', 'called']));
+                                $nowServingItem = $queue->first(fn($i) => in_array(strtolower($i->status), ['in-progress', 'in_progress', 'in-session', 'called']));
                                 $nowServingNumber = $nowServingItem ? $nowServingItem->queue_number : '--';
                                 $nowServingDoctor = $nowServingItem ? ($nowServingItem->doctor->name ?? $nowServingItem->doctor_name ?? 'N/A') : 'None';
                                 $nowServingPatient = $nowServingItem?->patient_name ?? 'No patient';
                                 $nowServingTime = $nowServingItem ? \Carbon\Carbon::parse($nowServingItem->appointment_time)->format('g:i A') : null;
 
-                                $nextItem = $queue->first(fn($i) => in_array(strtolower($i->status), ['checked-in', 'pending', 'booked']));
+                                $nextItem = $queue->first(fn($i) => in_array(strtolower($i->status), ['checked-in', 'pending', 'booked', 'confirmed']));
                                 $nextNumber = $nextItem ? $nextItem->queue_number : '--';
                                 $nextDoctor = $nextItem ? ($nextItem->doctor->name ?? $nextItem->doctor_name ?? 'N/A') : 'None';
                                 $nextPatient = $nextItem?->patient_name ?? 'No patient';
                                 $nextTime = $nextItem ? \Carbon\Carbon::parse($nextItem->appointment_time)->format('g:i A') : null;
 
-                                $waitingCount = $queue->filter(fn($i) => in_array(strtolower($i->status), ['checked-in', 'pending', 'booked']))->count();
+                                $waitingCount = $queue->filter(fn($i) => in_array(strtolower($i->status), ['checked-in', 'pending', 'booked', 'confirmed']))->count();
                             @endphp
 
                             <div :class="activeTab === 'monitor-totals' ? 'block' : 'hidden md:block'" 
@@ -394,16 +394,16 @@
                                         @php
                                             $nextQueueItemId = $queue->first(function ($appointment) {
                                                 $status = strtolower($appointment->status ?: 'pending');
-                                                return in_array($status, ['pending', 'booked', 'checked-in'], true);
+                                                return in_array($status, ['pending', 'booked', 'confirmed', 'checked-in'], true);
                                             })?->id;
                                         @endphp
                                         @forelse($queue as $item)
                                             @php
                                                 $status = strtolower($item->status ?: 'pending');
                                                 $config = match($status) {
-                                                    'pending', 'booked' => ['border'=>'border-slate-100 bg-white', 'num'=>'bg-[#CBDCEB]/50 text-[#005596]', 'next_status'=>'checked-in', 'btn_text'=>'Check In', 'btn_color'=>'bg-emerald-500 hover:bg-emerald-600', 'icon'=>'fa-check'],
-                                                    'checked-in' => ['border'=>'border-orange-200 bg-orange-50/5', 'num'=>'bg-orange-400 text-white', 'next_status'=>'called', 'btn_text'=>'Start', 'btn_color'=>'bg-orange-400 hover:bg-orange-500', 'icon'=>'fa-bullhorn'],
-                                                    'called' => ['border'=>'border-blue-200 bg-blue-50/5', 'num'=>'bg-[#0992C2]/50 text-[#005596]', 'next_status'=>'in-progress', 'btn_text'=>'In Progress', 'btn_color'=>'bg-[#0992C2] hover:bg-[#077ca5]', 'icon'=>'fa-spinner fa-spin'],
+                                                    'pending', 'booked', 'confirmed' => ['border'=>'border-slate-100 bg-white', 'num'=>'bg-[#CBDCEB]/50 text-[#005596]', 'next_status'=>'checked-in', 'btn_text'=>'Check In', 'btn_color'=>'bg-emerald-500 hover:bg-emerald-600', 'icon'=>'fa-check'],
+                                                    'checked-in' => ['border'=>'border-orange-200 bg-orange-50/5', 'num'=>'bg-orange-400 text-white', 'next_status'=>'called', 'btn_text'=>'Call Patient', 'btn_color'=>'bg-orange-400 hover:bg-orange-500', 'icon'=>'fa-bullhorn'],
+                                                    'called' => ['border'=>'border-blue-200 bg-blue-50/5', 'num'=>'bg-[#0992C2]/50 text-[#005596]', 'next_status'=>'in-progress', 'btn_text'=>'Start Consultation', 'btn_color'=>'bg-[#0992C2] hover:bg-[#077ca5]', 'icon'=>'fa-spinner fa-spin'],
                                                     'in-progress' => ['border'=>'border-blue-300/30 bg-blue-50/5', 'num'=>'bg-[#005596] text-white', 'next_status'=>'completed', 'btn_text'=>'Complete', 'btn_color'=>'bg-[#005596] hover:bg-[#004173]', 'icon'=>'fa-flag-checkered'],
                                                     'no-show' => ['border'=>'border-red-200 bg-red-50/10', 'num'=>'bg-red-300 text-white', 'next_status'=>null, 'btn_text'=>'No-Show', 'btn_color'=>'bg-red-300 pointer-events-none', 'icon'=>'fa-user-slash'],
                                                     'cancelled' => ['border'=>'border-red-200 bg-red-50/30', 'num'=>'bg-red-400 text-white', 'next_status'=>null, 'btn_text'=>'Cancelled', 'btn_color'=>'bg-red-400', 'icon'=>'fa-ban'],
@@ -429,6 +429,8 @@
                                                             </span>
                                                             <span class="text-[10px] sm:text-[11px] text-[#0992C2] font-bold truncate">{{ $item->doctor->name ?? $item->doctor_name }}</span>
                                                         </div>
+                                                        <span class="mt-1 inline-block text-[9px] font-bold uppercase tracking-wider text-slate-500">{{ $item->status_label }}</span>
+                                                        <span class="mt-1 inline-block text-[9px] font-bold uppercase tracking-wider text-slate-500">{{ $item->status_label }}</span>
                                                     </div>
                                                 </div>
                                                 <div class="shrink-0 pl-1">

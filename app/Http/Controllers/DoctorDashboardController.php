@@ -18,9 +18,9 @@ class DoctorDashboardController extends Controller
             ->whereDate('appointment_date', $today)
             ->count();
 
-        // Patients in queue (pending)
+        // Confirmed appointments waiting in the queue
         $patientsInQueue = Appointment::where('doctor_id', $doctorId)
-            ->where('status', 'pending')
+            ->whereIn('status', ['pending', 'booked', 'confirmed', 'checked-in'])
             ->count();
 
         // Completed today (by status updated today)

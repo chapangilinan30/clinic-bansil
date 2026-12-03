@@ -11,7 +11,7 @@
             <h4 class="font-black text-xl text-gray-800">{{ $app->patient_name }}</h4>
             <span class="px-4 py-1 rounded-full text-[10px] font-black uppercase 
                 {{ $app->status == 'checked-in' ? 'bg-green-100 text-green-600' : ($app->status == 'no-show' ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-400') }}">
-                {{ $app->status }}
+                {{ $app->status_label }}
             </span>
         </div>
         <div class="flex gap-4 mt-1 text-sm font-bold text-gray-400">

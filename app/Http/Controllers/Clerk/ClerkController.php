@@ -28,7 +28,7 @@ class ClerkController extends Controller
         $queueQuery = Appointment::with(['doctor', 'patient', 'user'])
             ->whereDate('appointment_date', $selectedDate)
             ->where(function($q) {
-                $q->whereIn('status', ['pending', 'booked', 'checked-in', 'called', 'in-progress', 'in-session', 'no-show'])
+                $q->whereIn('status', ['pending', 'booked', 'confirmed', 'checked-in', 'called', 'in-progress', 'in-session', 'no-show'])
                   ->orWhereNull('status')
                   ->orWhere('status', '')
                   ->orWhere('is_walk_in', true);
@@ -47,7 +47,7 @@ class ClerkController extends Controller
         $now = Carbon::now('Asia/Manila');
 
         $queue->transform(function ($appointment) use ($now) {
-            if (in_array(strtolower($appointment->status), ['pending', 'booked'])) {
+            if (in_array(strtolower($appointment->status), ['pending', 'booked', 'confirmed'])) {
                 
                 // 1. Extract only the date part (YYYY-MM-DD)
                 $dateOnly = Carbon::parse($appointment->appointment_date)->toDateString();
@@ -90,7 +90,7 @@ class ClerkController extends Controller
         });
 
         $checkInDueAppointments = $queue->filter(function ($appointment) use ($now) {
-            if (!in_array(strtolower($appointment->status ?: 'pending'), ['pending', 'booked'], true)) {
+            if (!in_array(strtolower($appointment->status ?: 'pending'), ['pending', 'booked', 'confirmed'], true)) {
                 return false;
             }
 
@@ -139,7 +139,7 @@ class ClerkController extends Controller
         });
 
         $totalToday = $queue->count();
-        $pending = $queue->whereIn('status', ['pending', 'booked'])->count();
+        $pending = $queue->whereIn('status', ['pending', 'booked', 'confirmed'])->count();
         $checkedIn = $queue->where('status', 'checked-in')->count();
         $called = $queue->where('status', 'called')->count();
         $walkIns = $queue->where('is_walk_in', true)->count();
@@ -169,7 +169,7 @@ class ClerkController extends Controller
         $appointment = Appointment::findOrFail($id);
         $requestedStatus = strtolower(str_replace('_', '-', $request->status));
 
-        $progressStatuses = ['called', 'in-progress', 'in_progress', 'in-session', 'waiting', 'pending', 'scheduled', 'booked'];
+        $progressStatuses = ['called', 'in-progress', 'in_progress', 'in-session', 'waiting', 'pending', 'scheduled', 'booked', 'confirmed'];
         if (in_array($requestedStatus, $progressStatuses, true)) {
             $appointmentTime = Carbon::parse($appointment->appointment_time)->format('H:i:s');
             $hasUnfinishedEarlierAppointment = Appointment::where('doctor_id', $appointment->doctor_id)
@@ -197,7 +197,7 @@ class ClerkController extends Controller
             $nextEligibleAppointment = Appointment::where('doctor_id', $appointment->doctor_id)
                 ->whereDate('appointment_date', $appointment->appointment_date)
                 ->where(function ($query) {
-                    $query->whereIn('status', ['pending', 'booked', 'checked-in'])
+                    $query->whereIn('status', ['pending', 'booked', 'confirmed', 'checked-in'])
                         ->orWhereNull('status')
                         ->orWhere('status', '');
                 })
@@ -219,7 +219,7 @@ class ClerkController extends Controller
 
         if ($targetUser) {
             $targetUser->notify(
-                new AppointmentStatusNotification("Your appointment status has been updated to: {$request->status}")
+                new AppointmentStatusNotification("Your appointment status has been updated to: {$appointment->status_label}")
             );
         }
 
@@ -235,7 +235,7 @@ class ClerkController extends Controller
         $selectedDate = $request->query('date', Carbon::today('Asia/Manila')->toDateString());
         
         $appointments = Appointment::whereDate('appointment_date', $selectedDate)
-            ->whereIn('status', ['pending', 'booked'])
+            ->whereIn('status', ['pending', 'booked', 'confirmed'])
             ->get();
 
         return view('clerk.cancel-appointments', compact('appointments', 'selectedDate'));

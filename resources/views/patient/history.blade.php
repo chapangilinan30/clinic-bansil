@@ -182,7 +182,7 @@
                                         'doctor' => $visit->doctor->name ?? 'N/A',
                                         'reason' => $visit->reason ?: ($visit->notes ?: ($visit->purpose ?? '')),
                                         'cancelReason' => $visit->cancel_reason ?? '',
-                                        'status' => ucfirst(strtolower($visit->status)),
+                                        'status' => $visit->status_label,
                                         'diagnosis' => $visit->prescription?->diagnosis ?: ($visit->diagnosis ?: 'No diagnosis recorded.'),
                                         'medicines' => $visit->prescription
                                             ? $visit->prescription->items->map(fn($item) => [
@@ -232,7 +232,7 @@
                                             </span>
                                         @else
                                             <span class="inline-block bg-slate-100 text-slate-600 rounded-lg px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider">
-                                                {{ ucfirst($visit->status) }}
+                                                {{ $visit->status_label }}
                                             </span>
                                         @endif
                                     </td>
@@ -270,7 +270,7 @@
                                 'doctor' => $visit->doctor->name ?? 'N/A',
                                 'reason' => $visit->reason ?: ($visit->notes ?: ($visit->purpose ?? '')),
                                 'cancelReason' => $visit->cancel_reason ?? '',
-                                'status' => ucfirst(strtolower($visit->status)),
+                                'status' => $visit->status_label,
                                 'diagnosis' => $visit->prescription?->diagnosis ?: ($visit->diagnosis ?: 'No diagnosis recorded.'),
                                 'medicines' => $visit->prescription
                                     ? $visit->prescription->items->map(fn($item) => [

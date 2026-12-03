@@ -20,23 +20,23 @@ class SendCheckinReminders extends Command
         // 🔔 Determine reminder and no-show times
         if ($this->option('test')) {
             // Test mode: send notifications for any pending appointment today
-            $appointmentsForReminder = Appointment::where('status', 'pending')
+            $appointmentsForReminder = Appointment::whereIn('status', ['pending', 'booked', 'confirmed'])
                 ->where('appointment_date', $today)
                 ->get();
 
-            $appointmentsNoShow = Appointment::where('status', 'pending')
+            $appointmentsNoShow = Appointment::whereIn('status', ['pending', 'booked', 'confirmed'])
                 ->where('appointment_date', $today)
                 ->get();
         } else {
             // Normal mode
             $reminderTime = $now->copy()->addMinutes(20)->format('H:i');
             $noShowCutoff = $now->copy()->subMinute()->format('H:i:s');
-            $appointmentsForReminder = Appointment::where('status', 'pending')
+            $appointmentsForReminder = Appointment::whereIn('status', ['pending', 'booked', 'confirmed'])
                 ->where('appointment_date', $today)
                 ->where('appointment_time', $reminderTime)
                 ->get();
 
-            $appointmentsNoShow = Appointment::where('status', 'pending')
+            $appointmentsNoShow = Appointment::whereIn('status', ['pending', 'booked', 'confirmed'])
                 ->where('appointment_date', $today)
                 ->whereTime('appointment_time', '<=', $noShowCutoff)
                 ->get();

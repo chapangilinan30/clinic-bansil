@@ -183,7 +183,8 @@
                                             @php
                                                 $appointmentStatus = strtolower(str_replace('_', '-', $appointment->status));
                                                 $appointmentStatusClass = match($appointmentStatus) {
-                                                    'pending', 'booked', 'confirmed' => 'bg-amber-50 text-amber-800 border-amber-200',
+                                                    'pending', 'booked' => 'bg-amber-50 text-amber-800 border-amber-200',
+                                                    'confirmed' => 'bg-emerald-50 text-emerald-800 border-emerald-200',
                                                     'checked-in', 'called', 'in-progress', 'in-session' => 'bg-sky-50 text-sky-800 border-sky-200',
                                                     default => 'bg-slate-100 text-slate-700 border-slate-200',
                                                 };
@@ -200,7 +201,7 @@
                                                 </td>
                                                 <td class="p-4 whitespace-nowrap">
                                                     <span class="inline-block rounded-lg border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider {{ $appointmentStatusClass }}">
-                                                        {{ ucfirst($appointmentStatus) }}
+                                                        {{ $appointment->status_label }}
                                                     </span>
                                                 </td>
                                                 <td class="p-4 text-center w-32 whitespace-nowrap">
@@ -235,7 +236,8 @@
                             @php
                                 $appointmentStatus = strtolower(str_replace('_', '-', $appointment->status));
                                 $appointmentStatusClass = match($appointmentStatus) {
-                                    'pending', 'booked', 'confirmed' => 'bg-amber-50 text-amber-800 border-amber-200',
+                                    'pending', 'booked' => 'bg-amber-50 text-amber-800 border-amber-200',
+                                    'confirmed' => 'bg-emerald-50 text-emerald-800 border-emerald-200',
                                     'checked-in', 'called', 'in-progress', 'in-session' => 'bg-sky-50 text-sky-800 border-sky-200',
                                     default => 'bg-slate-100 text-slate-700 border-slate-200',
                                 };
@@ -247,7 +249,7 @@
                                         <p class="mt-1 text-base font-bold text-[#003366]">{{ \Carbon\Carbon::parse($appointment->appointment_time)->format('h:i A') }}</p>
                                     </div>
                                     <span class="shrink-0 rounded-lg border px-2.5 py-1 text-[10px] font-bold uppercase {{ $appointmentStatusClass }}">
-                                        {{ ucfirst($appointmentStatus) }}
+                                        {{ $appointment->status_label }}
                                     </span>
                                 </div>
                                 <p class="mt-3 text-sm font-semibold text-slate-800">{{ $appointment->doctor->name ?? 'Doctor details unavailable' }}</p>

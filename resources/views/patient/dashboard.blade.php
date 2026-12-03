@@ -200,7 +200,7 @@
                     
                     <div class="w-full sm:w-auto bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-lg px-4 py-2 text-center sm:text-right">
                         <span class="block text-[9px] uppercase tracking-wider font-bold opacity-75">Status</span>
-                        <span class="text-xs font-bold uppercase tracking-widest">{{ $activeAppointment->status }}</span>
+                        <span class="text-xs font-bold uppercase tracking-widest">{{ $activeAppointment->status_label }}</span>
                     </div>
                 </div>
                 @endif
@@ -223,7 +223,7 @@
 
     $userQueueTicket = $activeAppointment ?? null;
     $userTicketNumber = $userQueueTicket?->queue_number ?? '--';
-    $userQueueStatus = $userQueueTicket ? strtoupper($userQueueTicket->status) : 'NO TICKET';
+    $userQueueStatus = $userQueueTicket ? strtoupper($userQueueTicket->status_label) : 'NO TICKET';
 @endphp
 
                 <div id="queue-box" class="bg-white rounded-2xl p-5 sm:p-6 shadow-md border border-slate-200/60 font-karma mb-4 md:mb-6" x-data="{ monitorTab: 'all' }">

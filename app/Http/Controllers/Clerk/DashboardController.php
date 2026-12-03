@@ -21,7 +21,7 @@ public function index(Request $request)
     $queueQuery = Appointment::with(['doctor', 'user'])
         ->whereDate('appointment_date', $selectedDate)
         ->where(function($q) {
-            $q->whereIn('status', ['pending', 'booked', 'checked-in', 'called', 'in-progress', 'in-session'])
+            $q->whereIn('status', ['pending', 'booked', 'confirmed', 'checked-in', 'called', 'in-progress', 'in-session'])
               ->orWhereNull('status')
               ->orWhere('status', '')
               ->orWhere('is_walk_in', true);
@@ -75,7 +75,7 @@ public function index(Request $request)
 
     // 4. Stats
     $totalToday = $queue->count();
-    $pending = $queue->whereIn('status', ['pending', 'booked'])->count();
+    $pending = $queue->whereIn('status', ['pending', 'booked', 'confirmed'])->count();
     $checkedIn = $queue->where('status', 'checked-in')->count();
     $called = $queue->where('status', 'called')->count();
 
@@ -166,7 +166,7 @@ public function complete($id)
         'doctor_id'        => $doctor->id,
         'doctor_name'      => $doctor->name,
         'department'       => $doctor->department ?? 'General',
-        'status'           => 'pending',
+        'status'           => 'checked-in',
         'is_walk_in'       => true,
         'queue_number'     => $nextQueueNumber,
         'appointment_date' => $today,

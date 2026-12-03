@@ -193,7 +193,7 @@
                                     </div>
 
                                     <span class="self-start sm:self-auto shrink-0 text-[10px] font-black uppercase tracking-wider bg-orange-50 text-orange-600 border border-orange-100 px-3 py-1 rounded-md">
-                                        {{ $appointment->status }}
+                                        {{ $appointment->status_label }}
                                     </span>
                                 </div>
                             @empty

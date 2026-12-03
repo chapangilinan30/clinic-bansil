@@ -47,6 +47,20 @@ class Appointment extends Model
         'patient_cancelled_at' => 'datetime',
     ];
 
+    public function getStatusLabelAttribute(): string
+    {
+        return match (strtolower(str_replace('_', '-', $this->status ?? ''))) {
+            'pending', 'booked', 'confirmed' => 'Confirmed',
+            'checked-in' => 'Waiting (checked in)',
+            'called' => 'Now serving',
+            'in-progress', 'in-session' => 'In consultation',
+            'completed' => 'Completed',
+            'cancelled' => 'Cancelled',
+            'no-show', 'noshow' => 'No-show',
+            default => ucwords(str_replace('-', ' ', strtolower(str_replace('_', '-', $this->status ?? '')))),
+        };
+    }
+
     // ================= RELATIONSHIPS =================
 
     // The patient (user) who booked this appointment

@@ -35,7 +35,7 @@ class DashboardController extends Controller
         $hasActiveAppointment = $activeAppointment ? true : false;
         $checkInWindowOpen = false;
 
-        if ($activeAppointment && in_array(strtolower($activeAppointment->status), ['pending', 'booked'], true)) {
+        if ($activeAppointment && in_array(strtolower($activeAppointment->status), ['pending', 'booked', 'confirmed'], true)) {
             $appointmentDate = \Carbon\Carbon::parse($activeAppointment->appointment_date)->toDateString();
             $appointmentTime = \Carbon\Carbon::parse($activeAppointment->appointment_time)->format('H:i:s');
             $appointmentDateTime = \Carbon\Carbon::parse("{$appointmentDate} {$appointmentTime}", 'Asia/Manila');
@@ -88,7 +88,7 @@ class DashboardController extends Controller
                     || ($itemTime === $activeAppointmentTime && $i->queue_number < $activeAppointment->queue_number);
 
                 return $isEarlierInQueue
-                    && in_array(strtolower($i->status), ['pending', 'checked-in']);
+                    && in_array(strtolower($i->status), ['pending', 'booked', 'confirmed', 'checked-in']);
             })->count();
 
             $queueData = [

@@ -17,14 +17,13 @@ class MarkAppointmentsAsNoShow extends Command
     $now = Carbon::now('Asia/Manila');
     $this->info("Current Time: " . $now->toTimeString());
 
-    // Let's find ALL pending appointments for today, regardless of time
-    $allPending = Appointment::where('status', 'pending')
+    $appointments = Appointment::whereIn('status', ['pending', 'booked', 'confirmed'])
         ->whereDate('appointment_date', $now->toDateString())
         ->get();
 
-    $this->info("Total pending appointments found for today: " . $allPending->count());
+    $this->info("Confirmed appointments found for today: " . $appointments->count());
 
-    foreach ($allPending as $appt) {
+    foreach ($appointments as $appt) {
         $this->info("Checking ID {$appt->id}: Appointment Time is {$appt->appointment_time}");
 
         $appointmentDate = Carbon::parse($appt->appointment_date)->toDateString();

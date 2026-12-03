@@ -39,11 +39,13 @@ it('allows booking when an account has a legacy strike lock', function () {
     ]])
         ->post(route('patient.booking.store'))
         ->assertRedirect(route('patient.dashboard'))
-        ->assertSessionHas('success', 'Appointment booked successfully!');
+        ->assertSessionHas('success', 'Appointment confirmed successfully!');
 
     $appointment = Appointment::where('user_id', $patient->id)->first();
     expect($appointment)->not->toBeNull()
-        ->and($appointment->patient_id)->toBe($patientProfile->id);
+        ->and($appointment->patient_id)->toBe($patientProfile->id)
+        ->and($appointment->status)->toBe('confirmed')
+        ->and($appointment->status_label)->toBe('Confirmed');
 });
 
 it('blocks only the doctor and date with an active appointment', function () {
@@ -113,7 +115,7 @@ it('blocks only the doctor and date with an active appointment', function () {
     ]])
         ->post(route('patient.booking.store'))
         ->assertRedirect(route('patient.dashboard'))
-        ->assertSessionHas('success', 'Appointment booked successfully!');
+        ->assertSessionHas('success', 'Appointment confirmed successfully!');
 
     $this->withSession(['booking' => [
         'doctor_id' => $doctor->id,
@@ -126,7 +128,7 @@ it('blocks only the doctor and date with an active appointment', function () {
     ]])
         ->post(route('patient.booking.store'))
         ->assertRedirect(route('patient.dashboard'))
-        ->assertSessionHas('success', 'Appointment booked successfully!');
+        ->assertSessionHas('success', 'Appointment confirmed successfully!');
 
     expect(Appointment::where('user_id', $patient->id)->count())->toBe(3);
 });
@@ -266,7 +268,7 @@ it('can create the appointment from confirmation fields if the booking session i
             'notes' => 'Confirmation session fallback',
         ])
         ->assertRedirect(route('patient.dashboard'))
-        ->assertSessionHas('success', 'Appointment booked successfully!');
+        ->assertSessionHas('success', 'Appointment confirmed successfully!');
 
     expect(Appointment::where('user_id', $patient->id)->first()->notes)
         ->toBe('Confirmation session fallback');

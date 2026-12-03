@@ -105,7 +105,7 @@
                             </td>
                             <td class="p-3 text-center">
                                 <span class="bg-yellow-100 text-yellow-800 text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
-                                    {{ $appointment->status }}
+                                    {{ $appointment->status_label }}
                                 </span>
                             </td>
                         </tr>

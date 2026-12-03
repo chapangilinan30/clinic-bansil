@@ -38,8 +38,13 @@ it('shows every active appointment status on the patient appointments page', fun
     $response = $this->actingAs($patient)->get(route('patient.appointments'));
 
     $response->assertOk();
-    foreach ($statuses as $status) {
-        $response->assertSee(ucfirst(str_replace('_', '-', $status)));
+    foreach ([
+        'Confirmed',
+        'Waiting (checked in)',
+        'Now serving',
+        'In consultation',
+    ] as $statusLabel) {
+        $response->assertSee($statusLabel);
     }
 });
 
@@ -66,7 +71,8 @@ it('renders the patient dashboard, appointments, and history pages', function ()
         ->assertDontSee('Booking Locked');
 
     $this->get(route('patient.appointments'))
-        ->assertOk();
+        ->assertOk()
+        ->assertSee('Confirmed');
 
     $this->get(route('patient.history'))
         ->assertOk();

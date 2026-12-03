@@ -245,7 +245,7 @@ class BookingController extends Controller
                 'patient_phone'    => $booking['patient_phone'] ?? $lockedUser->contact,
                 'purpose'          => 'Consultation',
                 'notes'            => $booking['notes'] ?? '',
-                'status'           => 'pending',
+                'status'           => 'confirmed',
                 'is_walk_in'       => false,
             ]);
 
@@ -262,7 +262,7 @@ class BookingController extends Controller
 
         return redirect()
             ->route('patient.dashboard')
-            ->with('success', 'Appointment booked successfully!');
+            ->with('success', 'Appointment confirmed successfully!');
     }
 
     /* ===============================

@@ -100,6 +100,8 @@
                         @php
                             $statusClasses = [
                                 'pending'     => 'bg-amber-50 text-amber-700 border-amber-200/60',
+                                'confirmed'   => 'bg-emerald-50 text-emerald-700 border-emerald-200/60',
+                                'booked'      => 'bg-emerald-50 text-emerald-700 border-emerald-200/60',
                                 'called'      => 'bg-blue-50 text-[#0992C2] border-blue-200/60',
                                 'checked-in'  => 'bg-orange-50 text-orange-600 border-orange-200/60',
                                 'in-progress' => 'bg-blue-50 text-[#005596] border-blue-300/60',
@@ -107,7 +109,7 @@
                             ];
                         @endphp
                         <span class="px-3 py-1 rounded-full text-xs font-semibold border {{ $statusClasses[$appointment->status] ?? 'bg-slate-100 text-slate-700 border-slate-200' }}">
-                            {{ ucfirst($appointment->status) }}
+                            {{ $appointment->status_label }}
                         </span>
                     </td>
 
@@ -141,6 +143,8 @@
             @php
                 $statusClasses = [
                     'pending' => 'bg-amber-50 text-amber-800 border-amber-200',
+                    'confirmed' => 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                    'booked' => 'bg-emerald-50 text-emerald-800 border-emerald-200',
                     'called' => 'bg-sky-50 text-sky-800 border-sky-200',
                     'checked-in' => 'bg-orange-50 text-orange-800 border-orange-200',
                     'in-progress' => 'bg-blue-50 text-blue-800 border-blue-200',
@@ -154,7 +158,7 @@
                         <p class="text-xs font-semibold text-slate-500">Queue #{{ $appointment->queue_number }} · {{ \Carbon\Carbon::parse($appointment->appointment_time)->format('g:i A') }}</p>
                         <h4 class="mt-1 truncate text-base font-bold text-[#003366]">{{ $appointment->patient_name }}</h4>
                     </div>
-                    <span class="shrink-0 rounded-lg border px-2 py-1 text-[10px] font-bold uppercase {{ $statusClass }}">{{ ucfirst($appointment->status) }}</span>
+                    <span class="shrink-0 rounded-lg border px-2 py-1 text-[10px] font-bold uppercase {{ $statusClass }}">{{ $appointment->status_label }}</span>
                 </div>
                 <div class="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
                     <div class="min-w-0 text-xs text-slate-600">

@@ -98,7 +98,7 @@ class DoctorAppointmentController extends Controller
         return view('doctor.dashboard', [
             'todaysAppointments' => $appointments,
             'totalAppointmentsToday' => $appointments->count(),
-            'patientsInQueue' => $appointments->whereIn('status', ['pending', 'checked-in', 'in_progress'])->count(),
+            'patientsInQueue' => $appointments->whereIn('status', ['pending', 'booked', 'confirmed', 'checked-in', 'in_progress'])->count(),
             'completedToday' => $appointments->where('status', 'completed')->count(),
             'ongoingConsultations' => $appointments->where('status', 'in_progress')->count(),
         ]);
